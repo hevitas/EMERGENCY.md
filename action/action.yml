@@ -1,0 +1,64 @@
+name: Emergency Lint
+description: Lint EMERGENCY.md files against Containment and Recovery Spec v0.1
+author: emergency-spec
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  path:
+    description: Path or paths (newline-separated) to lint. Defaults to the repository root.
+    required: false
+    default: "."
+  require-file:
+    description: Fail when no EMERGENCY.md is found
+    required: false
+    default: "false"
+  freshness-days:
+    description: Staleness window in days for reviewed and last_tested
+    required: false
+    default: "365"
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: "26.15.1"
+
+    - name: Install emergency-spec CLI
+      shell: bash
+      working-directory: ${{ github.action_path }}/..
+      run: npm install --workspace @emergency-spec/cli --include-workspace-root
+
+    - name: Lint EMERGENCY.md
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        EMERGENCY_PATH: ${{ inputs.path }}
+        EMERGENCY_REQUIRE_FILE: ${{ inputs.require-file }}
+        EMERGENCY_FRESHNESS_DAYS: ${{ inputs.freshness-days }}
+        EMERGENCY_CLI_ROOT: ${{ github.action_path }}/..
+      run: |
+        set -euo pipefail
+        ARGS=()
+        while IFS= read -r line; do
+          if [[ -n "${line}" ]]; then
+            ARGS+=("${line}")
+          fi
+        done <<< "${EMERGENCY_PATH}"
+
+        if [[ ${#ARGS[@]} -eq 0 ]]; then
+          ARGS=(".")
+        fi
+
+        EXTRA=()
+        if [[ "${EMERGENCY_REQUIRE_FILE}" == "true" ]]; then
+          EXTRA+=(--require-file)
+        fi
+        if [[ -n "${EMERGENCY_FRESHNESS_DAYS}" ]]; then
+          EXTRA+=(--freshness-days "${EMERGENCY_FRESHNESS_DAYS}")
+        fi
+
+        node --import tsx "${EMERGENCY_CLI_ROOT}/packages/cli/src/bin.ts" lint "${ARGS[@]}" "${EXTRA[@]}"

@@ -1,0 +1,19 @@
+{
+  "name": "emergency-spec",
+  "version": "0.1.0",
+  "description": "Containment and Recovery Spec: colocated, breach-aware EMERGENCY.md standard and linter",
+  "license": "Apache-2.0",
+  "private": true,
+  "workspaces": [
+    "packages/cli"
+  ],
+  "scripts": {
+    "build": "npm run build -w @emergency-spec/cli",
+    "emergency": "node --import tsx packages/cli/src/bin.ts",
+    "lint:emergency": "npm run emergency -- lint examples",
+    "test": "npm run test -w @emergency-spec/cli"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

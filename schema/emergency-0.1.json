@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://emergency-spec.dev/schema/emergency-0.1.json",
+  "title": "Containment and Recovery Spec v0.1 frontmatter",
+  "description": "YAML frontmatter schema for EMERGENCY.md documents conforming to Containment and Recovery Spec v0.1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "emergency",
+    "id",
+    "level",
+    "criticality",
+    "data",
+    "contacts"
+  ],
+  "properties": {
+    "emergency": {
+      "type": "string",
+      "const": "0.1",
+      "description": "Spec version. Must be \"0.1\"."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Deployable identifier. Lowercase DNS-like slug, unique within the repository."
+    },
+    "level": {
+      "type": "integer",
+      "enum": [1, 2, 3],
+      "description": "Maturity level."
+    },
+    "criticality": {
+      "type": "integer",
+      "enum": [1, 2, 3],
+      "description": "Criticality tier: 1 customer/revenue/safety/legal, 2 important internal, 3 best-effort."
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classes", "note"],
+      "properties": {
+        "classes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "pii",
+              "credentials",
+              "payments",
+              "health"
+            ]
+          },
+          "description": "Data classification classes held by this deployable. health means PHI/ePHI."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Short human note about what data is held."
+        }
+      }
+    },
+    "contacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["oncall", "channel"],
+      "properties": {
+        "oncall": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Role or on-call system URL."
+        },
+        "channel": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Team channel name or URL."
+        },
+        "access": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Break-glass role, Okta group, or SSO profile needed to run Containment."
+        },
+        "directory": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional out-of-band people directory URL or path."
+        }
+      }
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "codeowners": {
+          "type": "string",
+          "minLength": 1
+        },
+        "security": {
+          "type": "string",
+          "minLength": 1
+        },
+        "catalog": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "reviewed": {
+      "type": "string",
+      "format": "date",
+      "description": "ISO 8601 date YYYY-MM-DD of the last document review."
+    },
+    "rto": {
+      "type": "string",
+      "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+W)?(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$",
+      "description": "Recovery time objective as an ISO 8601 duration target."
+    },
+    "rpo": {
+      "description": "Recovery point objective as an ISO 8601 duration, or null when there is no persistent data.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+W)?(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$"
+        }
+      ]
+    },
+    "failover": {
+      "type": "boolean",
+      "description": "Whether the service claims a failover capability."
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Continuity-critical dependency URIs."
+    },
+    "last_tested": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["date", "kind"],
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "ISO 8601 date YYYY-MM-DD of the last exercise."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["restore", "failover", "containment", "tabletop"],
+          "description": "Kind of exercise performed."
+        }
+      }
+    },
+    "recovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["workflows"],
+      "properties": {
+        "workflows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Repo-relative paths or URLs to recovery workflows."
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "level": { "const": 2 } },
+        "required": ["level"]
+      },
+      "then": {
+        "required": [
+          "rto",
+          "rpo",
+          "failover",
+          "dependencies",
+          "reviewed",
+          "last_tested"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": { "level": { "const": 3 } },
+        "required": ["level"]
+      },
+      "then": {
+        "required": [
+          "rto",
+          "rpo",
+          "failover",
+          "dependencies",
+          "reviewed",
+          "last_tested",
+          "recovery"
+        ]
+      }
+    }
+  ]
+}
