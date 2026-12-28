@@ -125,6 +125,42 @@ Defaults:
 - Fail on stale Level 3 `reviewed` or `last_tested`
 - Do not fail when no `EMERGENCY.md` exists unless `require-file: true`
 
+## Agent skill: `/emergency-md`
+
+[`skills/emergency-md`](skills/emergency-md) is a portable [Agent Skill](https://agentskills.io) that guides an AI coding agent through drafting, reviewing, or updating `EMERGENCY.md` files against this specification.
+
+It inspects the repository, asks only for facts the repo cannot prove, defaults to Level 1, and validates with `emergency lint` when available. It does not invent operational readiness, read secret values or Terraform state, or execute containment, restore, or failover.
+
+### Install
+
+Install into a consumer repository or your user skills directory:
+
+```bash
+gh skill install hevitas/EMERGENCY.md emergency-md
+```
+
+Or copy the skill folder:
+
+```bash
+mkdir -p .agents/skills
+cp -R path/to/EMERGENCY.md/skills/emergency-md .agents/skills/emergency-md
+```
+
+In this repository, `.agents/skills/emergency-md` is a symlink to [`skills/emergency-md`](skills/emergency-md) so `/emergency-md` works during development. If a Windows checkout does not materialise the symlink, copy the folder as above. For Claude Code, also place or symlink the skill under `.claude/skills/emergency-md`.
+
+Then invoke `/emergency-md` in a compatible coding agent.
+
+### Lint after drafting
+
+Prefer the published CLI when available. Until `@emergency-spec/cli` is published, validate from a local clone of this repository:
+
+```bash
+npm install
+npm run emergency -- lint /path/to/consumer-repo
+```
+
+Passing lint means the document is structurally valid. It does not mean containment or restore steps have been tested.
+
 ## Repository layout
 
 | Path | Purpose |
@@ -135,6 +171,7 @@ Defaults:
 | [`action/`](action/) | GitHub Action wrapper |
 | [`examples/`](examples/) | Valid documents |
 | [`fixtures/invalid/`](fixtures/invalid/) | Invalid fixtures for tests |
+| [`skills/emergency-md`](skills/emergency-md) | Agent Skill to draft or review `EMERGENCY.md` |
 
 ## Roadmap
 
